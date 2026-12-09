@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trial POS</title>
+<style>
+:root{--bg:#e9edf0;--card:#fff;--ink:#101820;--mut:#5d6b78;--acc:#0b7a6b;--accink:#fff;--line:#cfd7de;--bad:#b3261e;--paper:#fffef9;--paperink:#1b1b18}
+@media(prefers-color-scheme:dark){:root{--bg:#10171d;--card:#18222b;--ink:#e8eef2;--mut:#8ea0ae;--acc:#3fc4ae;--accink:#06201b;--line:#2b3a47;--bad:#f2766d;--paper:#f4f1e6;--paperink:#1b1b18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:18px;margin:0 auto 0 0}
+nav button{border:0;background:none;color:var(--mut);font:inherit;font-weight:600;padding:8px 12px;cursor:pointer;border-bottom:3px solid transparent}
+nav button[aria-current=true]{color:var(--ink);border-color:var(--acc)}
+main{padding:16px;max-width:1100px;margin:0 auto}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sell{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+@media(max-width:800px){.sell{grid-template-columns:1fr}}
+input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.tile{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;min-height:90px}
+.tile:hover:not(:disabled){border-color:var(--acc)}
+.tile:disabled{opacity:.45;cursor:not-allowed}
+.tile span{color:var(--acc);font-weight:700}.tile small{color:var(--mut);margin-top:auto}
+.receipt{background:var(--paper);color:var(--paperink);padding:16px 14px 20px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;border-radius:2px 2px 0 0;position:sticky;top:12px;
+ -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;padding-bottom:26px}
+.receipt h2{font-size:14px;margin:0 0 8px;text-align:center}
+.line{display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:4px 0;border-bottom:1px dashed #0003;align-items:center}
+.line button{border:1px solid #0004;background:none;color:inherit;border-radius:4px;width:26px;height:26px;cursor:pointer;font:inherit}
+.tot{display:flex;justify-content:space-between;font-weight:700;font-size:17px;margin:12px 0}
+.pay{width:100%;padding:14px;border:0;border-radius:6px;background:var(--acc);color:var(--accink);font:700 16px inherit;cursor:pointer}
+.pay:disabled{opacity:.4;cursor:not-allowed}
+.mut{color:var(--mut)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.form{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px}
+@media(max-width:700px){.form{grid-template-columns:1fr 1fr}}
+.btn{padding:10px 16px;border:0;border-radius:6px;background:var(--acc);color:var(--accink);font:600 15px inherit;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);padding:6px 10px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:12px 18px;border-radius:6px;color:#fff;font-weight:600;max-width:90vw}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Trial POS</h1>
+<nav><button data-tab="sell" aria-current="true">Sell</button><button data-tab="products">Products</button><button data-tab="sales">Sales</button></nav></header>
+<main>
+<section id="sell" class="sell">
+  <div><input id="q" type="search" placeholder="Search products" aria-label="Search products"><div id="grid"></div></div>
+  <aside class="receipt"><h2>Current sale</h2><div id="cart"></div><div class="tot"><span>Total</span><span id="total"></span></div><button class="pay" id="pay">Charge</button></aside>
+</section>
+<section id="products" hidden>
+  <div class="panel"><div class="form">
+    <input id="pn" placeholder="Product name" aria-label="Product name"><input id="pp" type="number" min="0" step="0.01" placeholder="Price" aria-label="Price"><input id="ps" type="number" min="0" step="1" placeholder="Stock" aria-label="Stock">
+    <button class="btn" id="psave">Add product</button></div></div>
+  <div class="panel"><table><thead><tr><th>Name</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody id="ptable"></tbody></table></div>
+</section>
+<section id="sales" hidden>
+  <div class="panel"><b id="today"></b></div>
+  <div class="panel"><table><thead><tr><th>Time</th><th>Items</th><th>Total</th></tr></thead><tbody id="stable"></tbody></table></div>
+</section>
+</main>
+<div id="toast" hidden></div>
+<script>
+const CUR='EGP',$=s=>document.querySelector(s);
+let pin=sessionStorage.getItem('pin')||'',products=[],cart={},editId=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>CUR+' '+(+n).toFixed(2);
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.style.background=bad?'var(--bad)':'var(--acc)';t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3500)}
+
+async function api(path,opt={}){
+  if(!pin){pin=prompt('Enter the app PIN')||'';sessionStorage.setItem('pin',pin)}
+  const r=await fetch('/api/'+path,{method:opt.method||'GET',headers:{'content-type':'application/json','x-pin':pin},body:opt.body&&JSON.stringify(opt.body)});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){pin='';sessionStorage.removeItem('pin');throw new Error('Wrong PIN. Reload and try again.')}
+  if(!r.ok)throw new Error(j.error||'Something went wrong');
+  return j;
+}
+async function load(){
+  products=await api('products');
+  Object.keys(cart).forEach(id=>{const p=products.find(x=>x.id===id);if(!p||p.stock<1)delete cart[id];else cart[id]=Math.min(cart[id],p.stock)});
+  renderSell();renderProducts();
+}
+function renderSell(){
+  const q=$('#q').value.toLowerCase();
+  $('#grid').innerHTML=products.filter(p=>p.name.toLowerCase().includes(q)).map(p=>`<button class="tile" data-add="${p.id}" ${p.stock<1?'disabled':''}><b>${esc(p.name)}</b><span>${money(p.price)}</span><small>${p.stock} in stock</small></button>`).join('')||'<p class="mut">No products yet. Add some in the Products tab.</p>';
+  const ids=Object.keys(cart);
+  $('#cart').innerHTML=ids.map(id=>{const p=products.find(x=>x.id===id);return `<div class="line"><span>${esc(p.name)}</span><span><button data-dec="${id}" aria-label="Remove one">−</button> ${cart[id]} <button data-add="${id}" aria-label="Add one">+</button></span><span>${money(p.price*cart[id])}</span></div>`}).join('')||'<p>Tap a product to start.</p>';
+  $('#total').textContent=money(ids.reduce((s,id)=>s+cart[id]*products.find(x=>x.id===id).price,0));
+  $('#pay').disabled=!ids.length;
+}
+function renderProducts(){
+  $('#ptable').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td><td>${p.stock}</td><td><button class="btn ghost" data-edit="${p.id}">Edit</button> <button class="btn ghost" data-del="${p.id}">Delete</button></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Nothing here yet.</td></tr>';
+}
+async function loadSales(){
+  const s=await api('sales'),day=new Date().toDateString();
+  const today=s.filter(x=>new Date(x.time).toDateString()===day);
+  $('#today').textContent=`Today: ${today.length} sales, ${money(today.reduce((a,x)=>a+x.total,0))}`;
+  $('#stable').innerHTML=s.map(x=>`<tr><td>${new Date(x.time).toLocaleString()}</td><td>${x.lines.map(l=>esc(l.name)+' ×'+l.qty).join(', ')}</td><td>${money(x.total)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">No sales yet.</td></tr>';
+}
+function tab(name){
+  ['sell','products','sales'].forEach(t=>$('#'+t).hidden=t!==name);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===name));
+  if(name==='sales')loadSales().catch(e=>toast(e.message,1));
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  try{
+    if(d.tab)tab(d.tab);
+    else if(d.add){const p=products.find(x=>x.id===d.add);if((cart[d.add]||0)<p.stock)cart[d.add]=(cart[d.add]||0)+1;renderSell()}
+    else if(d.dec){if(--cart[d.dec]<1)delete cart[d.dec];renderSell()}
+    else if(d.edit){const p=products.find(x=>x.id===d.edit);editId=p.id;$('#pn').value=p.name;$('#pp').value=p.price;$('#ps').value=p.stock;$('#psave').textContent='Save changes'}
+    else if(d.del){if(confirm('Delete this product?')){await api('products?id='+d.del,{method:'DELETE'});await load();toast('Product deleted')}}
+  }catch(err){toast(err.message,1)}
+});
+$('#q').oninput=renderSell;
+$('#psave').onclick=async()=>{
+  try{await api('products',{method:'POST',body:{id:editId,name:$('#pn').value,price:$('#pp').value,stock:$('#ps').value}});
+    toast(editId?'Changes saved':'Product added');editId=null;['#pn','#pp','#ps'].forEach(s=>$(s).value='');$('#psave').textContent='Add product';await load()}
+  catch(err){toast(err.message,1)}
+};
+$('#pay').onclick=async()=>{
+  $('#pay').disabled=true;
+  try{const s=await api('sales',{method:'POST',body:{items:Object.entries(cart).map(([id,qty])=>({id,qty}))}});cart={};toast('Sale '+s.id+' saved: '+money(s.total));await load()}
+  catch(err){toast(err.message,1);renderSell()}
+};
+load().catch(e=>toast(e.message,1));
+</script>
+</body>
+</html>
